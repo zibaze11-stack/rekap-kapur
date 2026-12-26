@@ -2,89 +2,162 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rekap Kapur</title>
 <style>
-body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f4f6f5;color:#17352b}
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
 main{max-width:980px;margin:auto;padding:20px}
-h1{margin:8px 0} .card{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0001}
-label{display:block;font-weight:600;margin:12px 0 5px} input,select,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #b9c8c1;border-radius:9px;font:inherit}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 16px}
-button{background:#087f5b;color:#fff;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:16px}
-button.hapus{background:#c92a2a;padding:6px 10px;margin:0} a.csv{display:inline-block;margin:16px 0 0 10px;font-weight:700}
-table{width:100%;border-collapse:collapse;font-size:14px} th,td{border-bottom:1px solid #dde5e1;padding:8px;text-align:left;vertical-align:top}
-.bungkus{overflow:auto} .pesan{font-weight:700;margin-top:12px}
-@media (max-width:700px){main{padding:12px}.card{padding:14px}.grid{grid-template-columns:1fr}.bungkus{overflow:visible}table,thead,tbody,tr,td{display:block;width:100%;box-sizing:border-box}thead{display:none}tbody tr{border:1px solid #dde5e1;border-radius:12px;padding:6px 12px;margin:0 0 14px;background:#fff}td{border-bottom:1px solid #eef2f0;padding:9px 0;overflow-wrap:anywhere}td::before{display:block;font-weight:700;color:#47665a;font-size:12px;text-transform:uppercase;margin-bottom:4px}td:nth-child(1)::before{content:"Tanggal"}td:nth-child(2)::before{content:"Supir"}td:nth-child(3)::before{content:"Plat"}td:nth-child(4)::before{content:"Shift"}td:nth-child(5)::before{content:"Tonase"}td:nth-child(6)::before{content:"Tujuan"}td:nth-child(7)::before{content:"Perbaikan"}td:nth-child(8)::before{content:"Lampiran foto"}td:nth-child(8) a{display:inline-block;padding:11px 13px;margin:4px 8px 4px 0;background:#e6f4ef;border-radius:9px;font-weight:700}td:nth-child(8):empty::after{content:"Tidak ada lampiran";color:#6b7f77}td:last-child{border-bottom:0}td:last-child::before{display:none}button.hapus{display:block;width:100%;min-height:48px;padding:12px;font-size:16px}#lihat{width:100%;min-height:48px}a.csv{display:block;margin:14px 0 0}}
+.card{background:#fff;border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 2px 12px #0001}
+label{display:block;margin:12px 0;font-weight:600}
+input,select,textarea,button{width:100%;box-sizing:border-box;padding:11px;margin-top:6px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}
+button{background:#16794c;color:#fff;border:0;font-weight:700;cursor:pointer}
+button.secondary{background:#334155}
+small{display:block;color:#64748b;font-weight:400;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align:top}
+.lamp a{display:inline-block;margin:0 6px 6px 0}
+#pesan{font-weight:700}
 </style>
 </head>
-<body><main>
+<body>
+<main>
 <h1>Rekap Kapur</h1>
-<p>Laporan harian supir angkutan kapur.</p>
-<section class="card"><h2>Laporan Supir</h2>
+<section class="card">
+<h2>Laporan Supir</h2>
 <form id="form">
 <div class="grid">
-<div><label>Tanggal</label><input type="date" id="tanggal" required></div>
-<div><label>Nama supir</label><input id="nama" required placeholder="Nama lengkap"></div>
-<div><label>Plat kendaraan</label><input id="plat" required placeholder="Contoh: B 1234 CD"></div>
-<div><label>Shift</label><select id="shift" required><option value="">Pilih shift</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
-<div><label>Tonase (ton)</label><input type="number" id="tonase" min="0.01" step="0.01" required></div>
-<div><label>Tujuan</label><input id="tujuan" required placeholder="Tujuan pengiriman"></div>
-<div><label>Lampiran surat jalan</label><input type="file" id="suratJalan" accept="image/*,.pdf"></div>
-<div><label>Lampiran nota</label><input type="file" id="nota" accept="image/*,.pdf"></div>
+<label>Tanggal<input id="tanggal" type="date" required></label>
+<label>Shift (isi sendiri)<input id="shift" required placeholder="Contoh: Shift 1 / Pagi / Malam"><small>Tulis shift sendiri, bebas.</small></label>
+<label>Nama Supir<input id="nama" list="listNama" required placeholder="Klik untuk memilih dari data, atau ketik nama baru" autocomplete="off"><datalist id="listNama"></datalist><small>Klik kolom ini untuk memilih nama dari data yang sudah ada.</small></label>
+<label>Plat Nomor<input id="plat" list="listPlat" required placeholder="Klik untuk memilih dari data, atau ketik plat baru" autocomplete="off"><datalist id="listPlat"></datalist><small>Klik kolom ini untuk memilih plat dari data yang sudah ada.</small></label>
+<label>Tonase (ton)<input id="tonase" type="number" step="0.01" min="0" required placeholder="Contoh: 8.50"></label>
+<label>Tujuan<input id="tujuan" list="listTujuan" required placeholder="Pilih Walbrick / SCG / HOKI, atau tulis sendiri" autocomplete="off"><datalist id="listTujuan"><option value="Walbrick"></option><option value="SCG"></option><option value="HOKI"></option></datalist><small>Pilihan: Walbrick, SCG, HOKI. Tujuan lain tulis sendiri.</small></label>
 </div>
-<label>Perbaikan / kendala kendaraan</label>
-<textarea id="perbaikan" rows="3" placeholder="Tulis perbaikan atau kendala, kosongkan bila tidak ada"></textarea>
+<label>Perbaikan / Keterangan<textarea id="perbaikan" rows="3" placeholder="Tulis perbaikan atau keterangan, bila ada"></textarea></label>
+<div class="grid">
+<label>Lampiran Surat Jalan (bisa 2-5 foto)<input id="suratJalan" type="file" accept="image/*,.pdf" multiple><small id="infoSuratJalan">Pilih sekaligus 2-5 foto (maksimal 5 file).</small></label>
+<label>Lampiran Nota (bisa 2-5 foto)<input id="nota" type="file" accept="image/*,.pdf" multiple><small id="infoNota">Pilih sekaligus 2-5 foto (maksimal 5 file).</small></label>
+</div>
 <button type="submit">Kirim Laporan</button>
-<div class="pesan" id="pesan"></div>
-</form></section>
-<section class="card"><h2>Admin Rekap</h2>
-<label>PIN admin</label><input type="password" id="pin" inputmode="numeric" placeholder="Masukkan PIN admin">
-<button id="lihat" type="button">Lihat Rekap</button>
-<a class="csv" id="csv" href="#">Unduh CSV</a>
-<p class="pesan" id="ringkas"></p>
-<div class="bungkus"><table><thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th></th></tr></thead><tbody id="isi"></tbody></table></div>
+<p id="pesan"></p>
+</form>
+</section>
+<section class="card">
+<h2>Rekap Admin</h2>
+<label>PIN Admin<input id="pin" type="password" placeholder="PIN admin"></label>
+<button id="lihat" class="secondary" type="button">Lihat Rekap</button>
+<p id="ringkas"></p>
+<p><a id="csv" href="#">Unduh CSV</a></p>
+<div style="overflow:auto">
+<table>
+<thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
+<tbody id="isi"></tbody>
+</table>
+</div>
 </section>
 </main>
 <script>
 var $ = function(id){ return document.getElementById(id); };
 $('tanggal').value = new Date().toISOString().slice(0,10);
-function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function bacaFile(input){
-  return new Promise(function(resolve, reject){
-    var f = input.files[0]; if(!f) return resolve(null);
-    if(f.size > 5000000) return reject(new Error('Lampiran maksimal 5 MB'));
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function isiDatalist(id, nilai){
+  var unik = [];
+  (nilai||[]).forEach(function(v){ v=String(v||'').trim(); if(v && unik.indexOf(v)<0) unik.push(v); });
+  unik.sort(function(a,b){ return a.localeCompare(b); });
+  $(id).innerHTML = unik.map(function(v){ return '<option value="'+esc(v)+'"></option>'; }).join('');
+  return unik;
+}
+function pilihanLokal(kunci){ try{ return JSON.parse(localStorage.getItem(kunci)||'[]'); }catch(e){ return []; } }
+async function muatPilihan(){
+  var nama = pilihanLokal('rekapKapurNama'), plat = pilihanLokal('rekapKapurPlat');
+  try{
+    var res = await fetch('/api/pilihan');
+    if(res.ok){ var hasil = await res.json(); nama = nama.concat(hasil.nama||[]); plat = plat.concat(hasil.plat||[]); }
+  }catch(e){}
+  isiDatalist('listNama', nama);
+  isiDatalist('listPlat', plat);
+}
+function simpanPilihanLokal(nama, plat){
+  try{
+    var daftarNama = pilihanLokal('rekapKapurNama'); if(daftarNama.indexOf(nama)<0) daftarNama.push(nama);
+    var daftarPlat = pilihanLokal('rekapKapurPlat'); if(daftarPlat.indexOf(plat)<0) daftarPlat.push(plat);
+    localStorage.setItem('rekapKapurNama', JSON.stringify(daftarNama));
+    localStorage.setItem('rekapKapurPlat', JSON.stringify(daftarPlat));
+  }catch(e){}
+}
+function bacaSatuFile(f){
+  return new Promise(function(resolve,reject){
+    if(f.size>8000000) return reject(new Error('Lampiran '+f.name+' maksimal 8 MB'));
     var r = new FileReader();
-    r.onload = function(){ resolve({nama:f.name, dataUrl:r.result}); };
-    r.onerror = function(){ reject(new Error('Gagal membaca lampiran')); };
+    r.onerror = function(){ reject(new Error('Gagal membaca lampiran '+f.name)); };
+    r.onload = function(){
+      if(!/^image\//.test(f.type)) return resolve({nama:f.name, dataUrl:r.result});
+      var img = new Image();
+      img.onerror = function(){ resolve({nama:f.name, dataUrl:r.result}); };
+      img.onload = function(){
+        try{
+          var maks = 1400, skala = Math.min(1, maks/Math.max(img.width,img.height));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width*skala); canvas.height = Math.round(img.height*skala);
+          canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+          resolve({nama:f.name.replace(/\.[^.]+$/,'')+'.jpg', dataUrl:canvas.toDataURL('image/jpeg',0.78)});
+        }catch(e){ resolve({nama:f.name, dataUrl:r.result}); }
+      };
+      img.src = r.result;
+    };
     r.readAsDataURL(f);
   });
 }
+async function bacaFiles(input, label){
+  var files = Array.prototype.slice.call(input.files||[]);
+  if(files.length>5) throw new Error(label+' maksimal 5 foto/file');
+  var hasil = [];
+  for(var i=0;i<files.length;i++) hasil.push(await bacaSatuFile(files[i]));
+  return hasil;
+}
+function pantauFile(inputId, infoId){
+  $(inputId).addEventListener('change', function(){
+    var n = ($(inputId).files||[]).length;
+    $(infoId).textContent = n ? (n+' file dipilih'+(n>5?' - maksimal 5, kurangi dulu':'')+'.') : 'Pilih sekaligus 2-5 foto (maksimal 5 file).';
+  });
+}
+pantauFile('suratJalan','infoSuratJalan');
+pantauFile('nota','infoNota');
+muatPilihan();
 $('form').addEventListener('submit', async function(e){
-  e.preventDefault(); $('pesan').textContent = 'Mengirim...';
+  e.preventDefault(); $('pesan').textContent='Mengirim...';
   try{
-    var data = {tanggal:$('tanggal').value, nama:$('nama').value, plat:$('plat').value, shift:$('shift').value, tonase:Number($('tonase').value), tujuan:$('tujuan').value, perbaikan:$('perbaikan').value, suratJalan:await bacaFile($('suratJalan')), nota:await bacaFile($('nota'))};
-    var res = await fetch('/api/laporan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+    var data = {tanggal:$('tanggal').value, nama:$('nama').value.trim(), plat:$('plat').value.trim(), shift:$('shift').value.trim(), tonase:Number($('tonase').value), tujuan:$('tujuan').value.trim(), perbaikan:$('perbaikan').value, suratJalan:await bacaFiles($('suratJalan'),'Surat jalan'), nota:await bacaFiles($('nota'),'Nota')};
+    var res = await fetch('/api/laporan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     var hasil = await res.json();
-    if(!res.ok) throw new Error(hasil.error || 'Gagal mengirim');
-    $('pesan').textContent = 'Laporan berhasil dikirim. Terima kasih.';
-    e.target.reset(); $('tanggal').value = new Date().toISOString().slice(0,10);
-  }catch(err){ $('pesan').textContent = err.message; }
+    if(!res.ok) throw new Error(hasil.error||'Gagal mengirim');
+    simpanPilihanLokal(data.nama, data.plat);
+    muatPilihan();
+    $('pesan').textContent='Laporan berhasil dikirim. Terima kasih.';
+    e.target.reset(); $('tanggal').value=new Date().toISOString().slice(0,10);
+    $('infoSuratJalan').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
+    $('infoNota').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
+  }catch(err){ $('pesan').textContent=err.message; }
 });
+function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v]; }
 async function muatRekap(){
   var pin = $('pin').value;
-  $('csv').href = '/api/rekap.csv?pin=' + encodeURIComponent(pin);
-  var res = await fetch('/api/rekap', {headers:{'x-admin-pin':pin}});
+  $('csv').href='/api/rekap.csv?pin='+encodeURIComponent(pin);
+  var res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
   var hasil = await res.json();
-  if(!res.ok){ $('ringkas').textContent = hasil.error || 'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
-  $('ringkas').textContent = hasil.data.length + ' laporan, total ' + hasil.totalTonase.toFixed(2) + ' ton';
-  $('isi').innerHTML = hasil.data.map(function(x){
-    var lamp = '';
-    if(x.suratJalan) lamp += '<a href="/api/lampiran/' + x.id + '/suratJalan?pin=' + encodeURIComponent(pin) + '">Surat jalan</a> ';
-    if(x.nota) lamp += '<a href="/api/lampiran/' + x.id + '/nota?pin=' + encodeURIComponent(pin) + '">Nota</a>';
-    return '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.plat) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.tonase) + '</td><td>' + esc(x.tujuan) + '</td><td>' + esc(x.perbaikan) + '</td><td>' + lamp + '</td><td><button class="hapus" data-id="' + x.id + '">Hapus</button></td></tr>';
+  if(!res.ok){ $('ringkas').textContent=hasil.error||'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
+  $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toFixed(2)+' ton';
+  $('isi').innerHTML=hasil.data.map(function(x){
+    var lamp='';
+    daftarLampiran(x.suratJalan).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank">Surat Jalan '+(i+1)+'</a>'; });
+    daftarLampiran(x.nota).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank">Nota '+(i+1)+'</a>'; });
+    return '<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.nama)+'</td><td>'+esc(x.plat)+'</td><td>'+esc(x.shift)+'</td><td>'+esc(x.tonase)+'</td><td>'+esc(x.tujuan)+'</td><td>'+esc(x.perbaikan)+'</td><td class="lamp">'+lamp+'</td><td><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
   }).join('');
-  document.querySelectorAll('.hapus').forEach(function(b){ b.onclick = async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/' + b.dataset.id, {method:'DELETE', headers:{'x-admin-pin':pin}}); muatRekap(); }; });
+  document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
 $('lihat').addEventListener('click', muatRekap);
 </script>
-</body></html>
+</body>
+</html>
