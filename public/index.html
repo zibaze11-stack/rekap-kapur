@@ -30,8 +30,8 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <div class="grid">
 <label>Tanggal<input id="tanggal" type="date" required></label>
 <label>Shift (isi sendiri)<input id="shift" required placeholder="Contoh: Shift 1 / Pagi / Malam"><small>Tulis shift sendiri, bebas.</small></label>
-<label>Nama Supir<input id="nama" list="listNama" required placeholder="Klik untuk memilih dari data, atau ketik nama baru" autocomplete="off"><datalist id="listNama"></datalist><small>Klik kolom ini untuk memilih nama dari data yang sudah ada.</small></label>
-<label>Plat Nomor<input id="plat" list="listPlat" required placeholder="Klik untuk memilih dari data, atau ketik plat baru" autocomplete="off"><datalist id="listPlat"></datalist><small>Klik kolom ini untuk memilih plat dari data yang sudah ada.</small></label>
+<label>Nama Supir<select id="nama" required><option value="">— Klik pilih nama supir —</option><option value="Anton">Anton — F 8133 QP</option><option value="Asep">Asep — B 9653 UDF</option><option value="Andri">Andri — A 9096 C</option><option value="Rijal">Rijal — T 9294 TC</option><option value="Parhan">Parhan — F 8277 UV</option><option value="Dede">Dede</option><option value="Ancurmo">Ancurmo</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="namaLain" placeholder="Ketik nama supir lain" style="display:none" autocomplete="off"><small>Tinggal klik nama supir dari data awal; platnya terisi otomatis.</small></label>
+<label>Plat Nomor<select id="plat" required><option value="">— Klik pilih plat nomor —</option><option value="F 8133 QP">F 8133 QP — Anton</option><option value="B 9653 UDF">B 9653 UDF — Asep</option><option value="A 9096 C">A 9096 C — Andri</option><option value="T 9294 TC">T 9294 TC — Rijal</option><option value="F 8277 UV">F 8277 UV — Parhan</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="platLain" placeholder="Ketik plat nomor lain" style="display:none" autocomplete="off"><small>Tinggal klik plat dari data awal; nama supirnya terisi otomatis. Untuk Dede/Ancurmo, pilih plat yang dipakai atau Lainnya.</small></label>
 <label>Tonase (ton)<input id="tonase" type="number" step="0.01" min="0" required placeholder="Contoh: 8.50"></label>
 <label>Tujuan<input id="tujuan" list="listTujuan" required placeholder="Pilih Walbrick / SCG / HOKI, atau tulis sendiri" autocomplete="off"><datalist id="listTujuan"><option value="Walbrick"></option><option value="SCG"></option><option value="HOKI"></option></datalist><small>Pilihan: Walbrick, SCG, HOKI. Tujuan lain tulis sendiri.</small></label>
 </div>
@@ -70,14 +70,14 @@ function isiDatalist(id, nilai){
   return unik;
 }
 function pilihanLokal(kunci){ try{ return JSON.parse(localStorage.getItem(kunci)||'[]'); }catch(e){ return []; } }
-async function muatPilihan(){
+var pasanganSupir={'Anton':'F 8133 QP','Asep':'B 9653 UDF','Andri':'A 9096 C','Rijal':'T 9294 TC','Parhan':'F 8277 UV'}; function tambahPilihan(id,nilai){var sel=$(id);(nilai||[]).forEach(function(v){v=String(v||'').trim();if(!v)return;for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===v)return;var o=document.createElement('option');o.value=v;o.textContent=v;sel.insertBefore(o,sel.querySelector('option[value="__lainnya"]'));});} function sesuaikanPilihan(){$('namaLain').style.display=$('nama').value==='__lainnya'?'':'none';$('namaLain').required=$('nama').value==='__lainnya';$('platLain').style.display=$('plat').value==='__lainnya'?'':'none';$('platLain').required=$('plat').value==='__lainnya';} function nilaiPilihan(id,idLain){return $(id).value==='__lainnya'?$(idLain).value.trim():$(id).value.trim();} $('nama').addEventListener('change',function(){if(pasanganSupir[$('nama').value])$('plat').value=pasanganSupir[$('nama').value];else if($('nama').value==='Dede'||$('nama').value==='Ancurmo')$('plat').value='';sesuaikanPilihan();}); $('plat').addEventListener('change',function(){for(var n in pasanganSupir)if(pasanganSupir[n]===$('plat').value)$('nama').value=n;sesuaikanPilihan();}); async function muatPilihan(){
   var nama = pilihanLokal('rekapKapurNama'), plat = pilihanLokal('rekapKapurPlat');
   try{
     var res = await fetch('/api/pilihan');
     if(res.ok){ var hasil = await res.json(); nama = nama.concat(hasil.nama||[]); plat = plat.concat(hasil.plat||[]); }
   }catch(e){}
-  isiDatalist('listNama', nama);
-  isiDatalist('listPlat', plat);
+  tambahPilihan('nama', nama);
+  tambahPilihan('plat', plat);
 }
 function simpanPilihanLokal(nama, plat){
   try{
@@ -129,14 +129,14 @@ muatPilihan();
 $('form').addEventListener('submit', async function(e){
   e.preventDefault(); $('pesan').textContent='Mengirim...';
   try{
-    var data = {tanggal:$('tanggal').value, nama:$('nama').value.trim(), plat:$('plat').value.trim(), shift:$('shift').value.trim(), tonase:Number($('tonase').value), tujuan:$('tujuan').value.trim(), perbaikan:$('perbaikan').value, suratJalan:await bacaFiles($('suratJalan'),'Surat jalan'), nota:await bacaFiles($('nota'),'Nota')};
+    var data = {tanggal:$('tanggal').value, nama:nilaiPilihan('nama','namaLain'), plat:nilaiPilihan('plat','platLain'), shift:$('shift').value.trim(), tonase:Number($('tonase').value), tujuan:$('tujuan').value.trim(), perbaikan:$('perbaikan').value, suratJalan:await bacaFiles($('suratJalan'),'Surat jalan'), nota:await bacaFiles($('nota'),'Nota')};
     var res = await fetch('/api/laporan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     var hasil = await res.json();
     if(!res.ok) throw new Error(hasil.error||'Gagal mengirim');
     simpanPilihanLokal(data.nama, data.plat);
     muatPilihan();
     $('pesan').textContent='Laporan berhasil dikirim. Terima kasih.';
-    e.target.reset(); $('tanggal').value=new Date().toISOString().slice(0,10);
+    e.target.reset();sesuaikanPilihan(); $('tanggal').value=new Date().toISOString().slice(0,10);
     $('infoSuratJalan').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
     $('infoNota').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
   }catch(err){ $('pesan').textContent=err.message; }
