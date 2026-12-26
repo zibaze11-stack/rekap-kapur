@@ -18,7 +18,7 @@ small{display:block;color:#64748b;font-weight:400;margin-top:5px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align:top}
 .lamp{display:flex;flex-wrap:wrap;gap:8px}.lamp a{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:64px;min-height:64px;padding:7px;border:1px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#075985;font-weight:700;text-decoration:none;text-align:center;box-sizing:border-box}.lamp img{width:80px;height:80px;object-fit:cover;border-radius:8px;display:block;background:#e2e8f0}.lamp span{font-size:13px;line-height:1.2}@media(max-width:700px){main{padding:12px}.card{padding:16px}.table-wrap{overflow:visible!important}table,tbody,tr,td{display:block;width:100%;box-sizing:border-box}thead{display:none}tbody tr{border:1px solid #e5e7eb;border-radius:12px;padding:6px 10px;margin:0 0 12px;background:#fff}td{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:9px 2px;text-align:right;overflow-wrap:anywhere}td::before{content:attr(data-label);font-weight:700;color:#475569;text-align:left;flex:0 0 36%}td:last-child{border-bottom:0}.lamp{justify-content:flex-end}.lamp a{min-width:104px;min-height:104px}.lamp img{width:96px;height:96px}}
-#pesan{font-weight:700}
+.lamp-item{display:flex;flex-direction:column;gap:6px}.lamp a.unduh{min-width:0;min-height:0;padding:8px 10px;background:#16794c;color:#fff;border-color:#16794c;font-size:13px} #pesan{font-weight:700}
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <p><a id="csv" href="#">Unduh CSV</a></p>
 <div class="table-wrap" style="overflow:auto">
 <table>
-<thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
+<thead><tr><th>Tanggal</th><th>Jam Submit</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
 <tbody id="isi"></tbody>
 </table>
 </div>
@@ -141,7 +141,7 @@ $('form').addEventListener('submit', async function(e){
     $('infoNota').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
   }catch(err){ $('pesan').textContent=err.message; }
 });
-function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v]; }
+function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v]; } function jamSubmit(v){ var d=new Date(v); if(!v||isNaN(d)) return '-'; return d.toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).replace(':','.')+' WIB'; }
 async function muatRekap(){
   var pin = $('pin').value;
   $('csv').href='/api/rekap.csv?pin='+encodeURIComponent(pin);
@@ -151,9 +151,9 @@ async function muatRekap(){
   $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
   $('isi').innerHTML=hasil.data.map(function(x){
     var lamp='';
-    daftarLampiran(x.suratJalan).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank" rel="noopener"><img src="/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)+'" alt="Foto Surat Jalan '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Surat Jalan '+(i+1)+'</span></a>'; });
-    daftarLampiran(x.nota).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank" rel="noopener"><img src="/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin)+'" alt="Foto Nota '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Nota '+(i+1)+'</span></a>'; });
-    return '<tr><td data-label="Tanggal">'+esc(x.tanggal)+'</td><td data-label="Supir">'+esc(x.nama)+'</td><td data-label="Plat">'+esc(x.plat)+'</td><td data-label="Shift">'+esc(x.shift)+'</td><td data-label="Tonase (KG)">'+esc(Number(x.tonase).toLocaleString('id-ID'))+'</td><td data-label="Tujuan">'+esc(x.tujuan)+'</td><td data-label="Perbaikan">'+esc(x.perbaikan)+'</td><td data-label="Lampiran"><div class="lamp">'+(lamp||'-')+'</div></td><td data-label="Aksi"><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
+    daftarLampiran(x.suratJalan).forEach(function(l,i){ var u='/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Surat Jalan '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Surat Jalan '+(i+1)+'</span></a><a class="unduh" href="'+u+'&download=1" download>⬇ Download</a></div>'; });
+    daftarLampiran(x.nota).forEach(function(l,i){ var u='/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Nota '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Nota '+(i+1)+'</span></a><a class="unduh" href="'+u+'&download=1" download>⬇ Download</a></div>'; });
+    return '<tr><td data-label="Tanggal">'+esc(x.tanggal)+'</td><td data-label="Jam Submit">'+esc(jamSubmit(x.dibuat))+'</td><td data-label="Supir">'+esc(x.nama)+'</td><td data-label="Plat">'+esc(x.plat)+'</td><td data-label="Shift">'+esc(x.shift)+'</td><td data-label="Tonase (KG)">'+esc(Number(x.tonase).toLocaleString('id-ID'))+'</td><td data-label="Tujuan">'+esc(x.tujuan)+'</td><td data-label="Perbaikan">'+esc(x.perbaikan)+'</td><td data-label="Lampiran"><div class="lamp">'+(lamp||'-')+'</div></td><td data-label="Aksi"><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
   }).join('');
   document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
