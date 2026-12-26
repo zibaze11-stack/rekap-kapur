@@ -71,7 +71,7 @@ const server = http.createServer(function (req, res) {
     return json(res, 200, { data: data, totalTonase: laporan.reduce(function (s, x) { return s + (Number(x.tonase) || 0); }, 0) });
   }
   if (req.method === 'GET' && url.pathname === '/api/rekap.csv') {
-    const baris = [['Tanggal', 'Nama Supir', 'Plat', 'Shift', 'Tonase', 'Tujuan', 'Perbaikan', 'Surat Jalan', 'Nota']];
+    const baris = [['Tanggal', 'Nama Supir', 'Plat', 'Shift', 'Tonase (KG)', 'Tujuan', 'Perbaikan', 'Surat Jalan', 'Nota']];
     laporan.forEach(function (x) { baris.push([x.tanggal, x.nama, x.plat, x.shift, x.tonase, x.tujuan, x.perbaikan, namaLampiran(x.suratJalan), namaLampiran(x.nota)]); });
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rekap-kapur.csv"' });
     return res.end(baris.map(function (r) { return r.map(csvSel).join(','); }).join('\n'));
