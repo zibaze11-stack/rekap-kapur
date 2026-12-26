@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekap Kapur</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f4f6f5;color:#17352b}
+main{max-width:980px;margin:auto;padding:20px}
+h1{margin:8px 0} .card{background:#fff;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0001}
+label{display:block;font-weight:600;margin:12px 0 5px} input,select,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #b9c8c1;border-radius:9px;font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 16px}
+button{background:#087f5b;color:#fff;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:16px}
+button.hapus{background:#c92a2a;padding:6px 10px;margin:0} a.csv{display:inline-block;margin:16px 0 0 10px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{border-bottom:1px solid #dde5e1;padding:8px;text-align:left;vertical-align:top}
+.bungkus{overflow:auto} .pesan{font-weight:700;margin-top:12px}
+</style>
+</head>
+<body><main>
+<h1>Rekap Kapur</h1>
+<p>Laporan harian supir angkutan kapur.</p>
+<section class="card"><h2>Laporan Supir</h2>
+<form id="form">
+<div class="grid">
+<div><label>Tanggal</label><input type="date" id="tanggal" required></div>
+<div><label>Nama supir</label><input id="nama" required placeholder="Nama lengkap"></div>
+<div><label>Plat kendaraan</label><input id="plat" required placeholder="Contoh: B 1234 CD"></div>
+<div><label>Shift</label><select id="shift" required><option value="">Pilih shift</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div>
+<div><label>Tonase (ton)</label><input type="number" id="tonase" min="0.01" step="0.01" required></div>
+<div><label>Tujuan</label><input id="tujuan" required placeholder="Tujuan pengiriman"></div>
+<div><label>Lampiran surat jalan</label><input type="file" id="suratJalan" accept="image/*,.pdf"></div>
+<div><label>Lampiran nota</label><input type="file" id="nota" accept="image/*,.pdf"></div>
+</div>
+<label>Perbaikan / kendala kendaraan</label>
+<textarea id="perbaikan" rows="3" placeholder="Tulis perbaikan atau kendala, kosongkan bila tidak ada"></textarea>
+<button type="submit">Kirim Laporan</button>
+<div class="pesan" id="pesan"></div>
+</form></section>
+<section class="card"><h2>Admin Rekap</h2>
+<label>PIN admin</label><input type="password" id="pin" inputmode="numeric" placeholder="Masukkan PIN admin">
+<button id="lihat" type="button">Lihat Rekap</button>
+<a class="csv" id="csv" href="#">Unduh CSV</a>
+<p class="pesan" id="ringkas"></p>
+<div class="bungkus"><table><thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th></th></tr></thead><tbody id="isi"></tbody></table></div>
+</section>
+</main>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+$('tanggal').value = new Date().toISOString().slice(0,10);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function bacaFile(input){
+  return new Promise(function(resolve, reject){
+    var f = input.files[0]; if(!f) return resolve(null);
+    if(f.size > 5000000) return reject(new Error('Lampiran maksimal 5 MB'));
+    var r = new FileReader();
+    r.onload = function(){ resolve({nama:f.name, dataUrl:r.result}); };
+    r.onerror = function(){ reject(new Error('Gagal membaca lampiran')); };
+    r.readAsDataURL(f);
+  });
+}
+$('form').addEventListener('submit', async function(e){
+  e.preventDefault(); $('pesan').textContent = 'Mengirim...';
+  try{
+    var data = {tanggal:$('tanggal').value, nama:$('nama').value, plat:$('plat').value, shift:$('shift').value, tonase:Number($('tonase').value), tujuan:$('tujuan').value, perbaikan:$('perbaikan').value, suratJalan:await bacaFile($('suratJalan')), nota:await bacaFile($('nota'))};
+    var res = await fetch('/api/laporan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+    var hasil = await res.json();
+    if(!res.ok) throw new Error(hasil.error || 'Gagal mengirim');
+    $('pesan').textContent = 'Laporan berhasil dikirim. Terima kasih.';
+    e.target.reset(); $('tanggal').value = new Date().toISOString().slice(0,10);
+  }catch(err){ $('pesan').textContent = err.message; }
+});
+async function muatRekap(){
+  var pin = $('pin').value;
+  $('csv').href = '/api/rekap.csv?pin=' + encodeURIComponent(pin);
+  var res = await fetch('/api/rekap', {headers:{'x-admin-pin':pin}});
+  var hasil = await res.json();
+  if(!res.ok){ $('ringkas').textContent = hasil.error || 'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
+  $('ringkas').textContent = hasil.data.length + ' laporan, total ' + hasil.totalTonase.toFixed(2) + ' ton';
+  $('isi').innerHTML = hasil.data.map(function(x){
+    var lamp = '';
+    if(x.suratJalan) lamp += '<a href="/api/lampiran/' + x.id + '/suratJalan?pin=' + encodeURIComponent(pin) + '">Surat jalan</a> ';
+    if(x.nota) lamp += '<a href="/api/lampiran/' + x.id + '/nota?pin=' + encodeURIComponent(pin) + '">Nota</a>';
+    return '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.plat) + '</td><td>' + esc(x.shift) + '</td><td>' + esc(x.tonase) + '</td><td>' + esc(x.tujuan) + '</td><td>' + esc(x.perbaikan) + '</td><td>' + lamp + '</td><td><button class="hapus" data-id="' + x.id + '">Hapus</button></td></tr>';
+  }).join('');
+  document.querySelectorAll('.hapus').forEach(function(b){ b.onclick = async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/' + b.dataset.id, {method:'DELETE', headers:{'x-admin-pin':pin}}); muatRekap(); }; });
+}
+$('lihat').addEventListener('click', muatRekap);
+</script>
+</body></html>
