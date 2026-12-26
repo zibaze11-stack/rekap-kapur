@@ -69,4 +69,4 @@ const server = http.createServer(function (req, res) {
   }
   json(res, 404, { error: 'Tidak ditemukan' });
 });
-server.listen(PORT, function () { console.log('Rekap Kapur berjalan di port ' + PORT); });
+if (require.main === module) server.listen(PORT, function () { console.log('Rekap Kapur berjalan di port ' + PORT); });module.exports = server;
