@@ -30,10 +30,10 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <div class="grid">
 <label>Tanggal<input id="tanggal" type="date" required></label>
 <label>Shift (isi sendiri)<input id="shift" required placeholder="Contoh: Shift 1 / Pagi / Malam"><small>Tulis shift sendiri, bebas.</small></label>
-<label>Nama Supir<select id="nama" required><option value="">— Klik pilih nama supir —</option><option value="Anton">Anton — F 8133 QP</option><option value="Asep">Asep — B 9653 UDF</option><option value="Andri">Andri — A 9096 C</option><option value="Rijal">Rijal — T 9294 TC</option><option value="Parhan">Parhan — F 8277 UV</option><option value="Dede">Dede</option><option value="Ancurmo">Ancurmo</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="namaLain" placeholder="Ketik nama supir lain" style="display:none" autocomplete="off"><small>Tinggal klik nama supir dari data awal; platnya terisi otomatis.</small></label>
-<label>Plat Nomor<select id="plat" required><option value="">— Klik pilih plat nomor —</option><option value="F 8133 QP">F 8133 QP — Anton</option><option value="B 9653 UDF">B 9653 UDF — Asep</option><option value="A 9096 C">A 9096 C — Andri</option><option value="T 9294 TC">T 9294 TC — Rijal</option><option value="F 8277 UV">F 8277 UV — Parhan</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="platLain" placeholder="Ketik plat nomor lain" style="display:none" autocomplete="off"><small>Tinggal klik plat dari data awal; nama supirnya terisi otomatis. Untuk Dede/Ancurmo, pilih plat yang dipakai atau Lainnya.</small></label>
-<label>Tonase (ton)<input id="tonase" type="number" step="0.01" min="0" required placeholder="Contoh: 8.50"></label>
-<label>Tujuan<input id="tujuan" list="listTujuan" required placeholder="Pilih Walbrick / SCG / HOKI, atau tulis sendiri" autocomplete="off"><datalist id="listTujuan"><option value="Walbrick"></option><option value="SCG"></option><option value="HOKI"></option></datalist><small>Pilihan: Walbrick, SCG, HOKI. Tujuan lain tulis sendiri.</small></label>
+<label>Nama Supir<select id="nama" required><option value="">— Klik pilih nama supir —</option><option value="Anton">Anton — F 8133 QP</option><option value="Asep">Asep — B 9653 UDF</option><option value="Andri">Andri — A 9096 C</option><option value="Rijal">Rijal — T 9294 TC</option><option value="Parhan">Parhan — F 8277 UV</option><option value="Dede (serep)">Dede (serep)</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="namaLain" placeholder="Ketik nama supir lain" style="display:none" autocomplete="off"><small>Tinggal klik nama supir dari data awal; platnya terisi otomatis.</small></label>
+<label>Plat Nomor<select id="plat" required><option value="">— Klik pilih plat nomor —</option><option value="F 8133 QP">F 8133 QP — Anton</option><option value="B 9653 UDF">B 9653 UDF — Asep</option><option value="A 9096 C">A 9096 C — Andri</option><option value="T 9294 TC">T 9294 TC — Rijal</option><option value="F 8277 UV">F 8277 UV — Parhan</option><option value="__lainnya">Lainnya (ketik sendiri)</option></select><input id="platLain" placeholder="Ketik plat nomor lain" style="display:none" autocomplete="off"><small>Tinggal klik plat dari data awal; nama supirnya terisi otomatis. Untuk Dede (serep), pilih plat yang dipakai atau Lainnya.</small></label>
+<label>Tonase (KG)<input id="tonase" type="number" step="1" inputmode="numeric" min="0" required placeholder="Contoh: 8500"></label>
+<label>Tujuan<select id="tujuan" required><option value="">— Klik pilih tujuan —</option><option value="Walbrick">Walbrick</option><option value="SCG">SCG</option><option value="HOKI">HOKI</option><option value="__lainnya">Lainnya (tulis sendiri)</option></select><input id="tujuanLain" style="display:none" placeholder="Tulis tujuan sendiri" autocomplete="off"><small>Pilih Walbrick, SCG, atau HOKI, atau pilih Lainnya untuk menulis sendiri.</small></label>ff"><datalist id="listTujuan"><option value="Walbrick"></option><option value="SCG"></option><option value="HOKI"></option></datalist><small>Pilihan: Walbrick, SCG, HOKI. Tujuan lain tulis sendiri.</small></label>
 </div>
 <label>Perbaikan / Keterangan<textarea id="perbaikan" rows="3" placeholder="Tulis perbaikan atau keterangan, bila ada"></textarea></label>
 <div class="grid">
@@ -52,7 +52,7 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <p><a id="csv" href="#">Unduh CSV</a></p>
 <div style="overflow:auto">
 <table>
-<thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
+<thead><tr><th>Tanggal</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
 <tbody id="isi"></tbody>
 </table>
 </div>
@@ -70,7 +70,7 @@ function isiDatalist(id, nilai){
   return unik;
 }
 function pilihanLokal(kunci){ try{ return JSON.parse(localStorage.getItem(kunci)||'[]'); }catch(e){ return []; } }
-var pasanganSupir={'Anton':'F 8133 QP','Asep':'B 9653 UDF','Andri':'A 9096 C','Rijal':'T 9294 TC','Parhan':'F 8277 UV'}; function tambahPilihan(id,nilai){var sel=$(id);(nilai||[]).forEach(function(v){v=String(v||'').trim();if(!v)return;for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===v)return;var o=document.createElement('option');o.value=v;o.textContent=v;sel.insertBefore(o,sel.querySelector('option[value="__lainnya"]'));});} function sesuaikanPilihan(){$('namaLain').style.display=$('nama').value==='__lainnya'?'':'none';$('namaLain').required=$('nama').value==='__lainnya';$('platLain').style.display=$('plat').value==='__lainnya'?'':'none';$('platLain').required=$('plat').value==='__lainnya';} function nilaiPilihan(id,idLain){return $(id).value==='__lainnya'?$(idLain).value.trim():$(id).value.trim();} $('nama').addEventListener('change',function(){if(pasanganSupir[$('nama').value])$('plat').value=pasanganSupir[$('nama').value];else if($('nama').value==='Dede'||$('nama').value==='Ancurmo')$('plat').value='';sesuaikanPilihan();}); $('plat').addEventListener('change',function(){for(var n in pasanganSupir)if(pasanganSupir[n]===$('plat').value)$('nama').value=n;sesuaikanPilihan();}); async function muatPilihan(){
+var pasanganSupir={'Anton':'F 8133 QP','Asep':'B 9653 UDF','Andri':'A 9096 C','Rijal':'T 9294 TC','Parhan':'F 8277 UV'}; function tambahPilihan(id,nilai){var sel=$(id);(nilai||[]).forEach(function(v){v=String(v||'').trim();if(!v)return;for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===v)return;var o=document.createElement('option');o.value=v;o.textContent=v;sel.insertBefore(o,sel.querySelector('option[value="__lainnya"]'));});} function sesuaikanPilihan(){$('namaLain').style.display=$('nama').value==='__lainnya'?'':'none';$('namaLain').required=$('nama').value==='__lainnya';$('platLain').style.display=$('plat').value==='__lainnya'?'':'none';$('platLain').required=$('plat').value==='__lainnya';$('tujuanLain').style.display=$('tujuan').value==='__lainnya'?'':'none';$('tujuanLain').required=$('tujuan').value==='__lainnya';} $('tujuan').addEventListener('change',sesuaikanPilihan);function nilaiPilihan(id,idLain){return $(id).value==='__lainnya'?$(idLain).value.trim():$(id).value.trim();} $('nama').addEventListener('change',function(){if(pasanganSupir[$('nama').value])$('plat').value=pasanganSupir[$('nama').value];else if($('nama').value==='Dede (serep)')$('plat').value='';sesuaikanPilihan();}); $('plat').addEventListener('change',function(){for(var n in pasanganSupir)if(pasanganSupir[n]===$('plat').value)$('nama').value=n;sesuaikanPilihan();}); async function muatPilihan(){
   var nama = pilihanLokal('rekapKapurNama'), plat = pilihanLokal('rekapKapurPlat');
   try{
     var res = await fetch('/api/pilihan');
@@ -129,7 +129,7 @@ muatPilihan();
 $('form').addEventListener('submit', async function(e){
   e.preventDefault(); $('pesan').textContent='Mengirim...';
   try{
-    var data = {tanggal:$('tanggal').value, nama:nilaiPilihan('nama','namaLain'), plat:nilaiPilihan('plat','platLain'), shift:$('shift').value.trim(), tonase:Number($('tonase').value), tujuan:$('tujuan').value.trim(), perbaikan:$('perbaikan').value, suratJalan:await bacaFiles($('suratJalan'),'Surat jalan'), nota:await bacaFiles($('nota'),'Nota')};
+    var data = {tanggal:$('tanggal').value, nama:nilaiPilihan('nama','namaLain'), plat:nilaiPilihan('plat','platLain'), shift:$('shift').value.trim(), tonase:Number($('tonase').value), tujuan:nilaiPilihan('tujuan','tujuanLain'), perbaikan:$('perbaikan').value, suratJalan:await bacaFiles($('suratJalan'),'Surat jalan'), nota:await bacaFiles($('nota'),'Nota')};
     var res = await fetch('/api/laporan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     var hasil = await res.json();
     if(!res.ok) throw new Error(hasil.error||'Gagal mengirim');
@@ -148,12 +148,12 @@ async function muatRekap(){
   var res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
   var hasil = await res.json();
   if(!res.ok){ $('ringkas').textContent=hasil.error||'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
-  $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toFixed(2)+' ton';
+  $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
   $('isi').innerHTML=hasil.data.map(function(x){
     var lamp='';
     daftarLampiran(x.suratJalan).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank">Surat Jalan '+(i+1)+'</a>'; });
     daftarLampiran(x.nota).forEach(function(l,i){ lamp += '<a href="/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin)+'" target="_blank">Nota '+(i+1)+'</a>'; });
-    return '<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.nama)+'</td><td>'+esc(x.plat)+'</td><td>'+esc(x.shift)+'</td><td>'+esc(x.tonase)+'</td><td>'+esc(x.tujuan)+'</td><td>'+esc(x.perbaikan)+'</td><td class="lamp">'+lamp+'</td><td><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
+    return '<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.nama)+'</td><td>'+esc(x.plat)+'</td><td>'+esc(x.shift)+'</td><td>'+esc(Number(x.tonase).toLocaleString('id-ID'))+'</td><td>'+esc(x.tujuan)+'</td><td>'+esc(x.perbaikan)+'</td><td class="lamp">'+lamp+'</td><td><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
   }).join('');
   document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
