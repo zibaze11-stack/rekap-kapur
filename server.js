@@ -19,7 +19,7 @@ function daftarLampiran(v) {
   if (!v) return [];
   return (Array.isArray(v) ? v : [v]).map(satuLampiran).filter(Boolean).slice(0, 5);
 }
-function namaLampiran(v) { return daftarLampiran(v).map(function (x) { return x.nama; }).join('; '); }
+function namaLampiran(v) { return daftarLampiran(v).map(function (x) { return x.nama; }).join('; '); } function asalSitus(req) { const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim(); const host = req.headers['x-forwarded-host'] || req.headers.host; return host ? proto + '://' + host : ''; } function linkLampiran(req, x, jenis) { return daftarLampiran(x[jenis]).map(function (lampiran, i) { return asalSitus(req) + '/api/lampiran/' + encodeURIComponent(x.id) + '/' + jenis + '/' + i + '?pin=' + encodeURIComponent(ADMIN_PIN) + '&download=1'; }).join(' | '); }
 function unikDari(kunci) {
   const hasil = [];
   laporan.forEach(function (x) { const v = bersih(x[kunci], 100); if (v && hasil.indexOf(v) < 0) hasil.push(v); });
@@ -71,8 +71,8 @@ const server = http.createServer(function (req, res) {
     return json(res, 200, { data: data, totalTonase: laporan.reduce(function (s, x) { return s + (Number(x.tonase) || 0); }, 0) });
   }
   if (req.method === 'GET' && url.pathname === '/api/rekap.csv') {
-    const baris = [['Tanggal', 'Nama Supir', 'Plat', 'Shift', 'Tonase (KG)', 'Tujuan', 'Perbaikan', 'Surat Jalan', 'Nota']];
-    laporan.forEach(function (x) { baris.push([x.tanggal, x.nama, x.plat, x.shift, x.tonase, x.tujuan, x.perbaikan, namaLampiran(x.suratJalan), namaLampiran(x.nota)]); });
+    const baris = [['Tanggal', 'Nama Supir', 'Plat', 'Shift', 'Tonase (KG)', 'Tujuan', 'Perbaikan', 'Surat Jalan', 'Link Download Surat Jalan', 'Nota', 'Link Download Nota']];
+    laporan.forEach(function (x) { baris.push([x.tanggal, x.nama, x.plat, x.shift, x.tonase, x.tujuan, x.perbaikan, namaLampiran(x.suratJalan), linkLampiran(req, x, 'suratJalan'), namaLampiran(x.nota), linkLampiran(req, x, 'nota')]); });
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rekap-kapur.csv"' });
     return res.end(baris.map(function (r) { return r.map(csvSel).join(','); }).join('\n'));
   }
