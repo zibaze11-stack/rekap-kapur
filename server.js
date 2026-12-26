@@ -83,7 +83,7 @@ const server = http.createServer(function (req, res) {
     if (!lamp) return json(res, 404, { error: 'Lampiran tidak ditemukan' });
     const m = lamp.dataUrl.match(/^data:([^;]+);base64,(.*)$/);
     if (!m) return json(res, 404, { error: 'Lampiran tidak valid' });
-    res.writeHead(200, { 'Content-Type': m[1], 'Content-Disposition': 'inline; filename="' + lamp.nama.replace(/"/g, '') + '"' });
+    res.writeHead(200, { 'Content-Type': m[1], 'Content-Disposition': (url.searchParams.get('download') ? 'attachment' : 'inline') + '; filename="' + lamp.nama.replace(/"/g, '') + '"' });
     return res.end(Buffer.from(m[2], 'base64'));
   }
   if (req.method === 'DELETE' && url.pathname.indexOf('/api/laporan/') === 0) {
