@@ -13,7 +13,7 @@ function getBlobs(event) {
   try {
     const blobs = require('@netlify/blobs');
     if (event && blobs.connectLambda) blobs.connectLambda(event);
-    return blobs.getStore({ name: 'rekap-kapur', consistency: 'strong' });
+    return blobs.getStore({ name: 'rekap-kapur' });
   } catch (e) { return null; }
 }
 const LOCAL_DIR = path.join(__dirname, '..', '..', '.data-lokal');
