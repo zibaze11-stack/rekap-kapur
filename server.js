@@ -6,7 +6,21 @@ const ADMIN_PIN = process.env.ADMIN_PIN || '1234';
 const DATA_FILE = path.join(__dirname, 'data.json');
 let laporan = [];
 try { laporan = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { laporan = []; }
-function simpan() { try { fs.writeFileSync(DATA_FILE, JSON.stringify(laporan)); } catch (e) {} }
+let blob = null;
+try { if (process.env.BLOB_READ_WRITE_TOKEN) blob = require('@vercel/blob'); } catch (e) { blob = null; }
+const BLOB_PATH = 'data/' + (process.env.DATA_KEY || 'rekap-kapur') + '/reports.json';
+let siap = (async function () {
+  if (!blob) return;
+  try {
+    const hasil = await blob.list({ prefix: BLOB_PATH });
+    const berkas = (hasil.blobs || []).find(function (b) { return b.pathname === BLOB_PATH; });
+    if (berkas) { const r = await fetch(berkas.url + '?t=' + Date.now()); if (r.ok) laporan = await r.json(); }
+  } catch (e) {}
+})();
+async function simpan() {
+  try { fs.writeFileSync(DATA_FILE, JSON.stringify(laporan)); } catch (e) {}
+  if (blob) await blob.put(BLOB_PATH, JSON.stringify(laporan), { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 0 });
+}
 function kirim(res, kode, isi, tipe) { res.writeHead(kode, { 'Content-Type': tipe || 'application/json; charset=utf-8' }); res.end(isi); }
 function json(res, kode, obj) { kirim(res, kode, JSON.stringify(obj)); }
 function pinBenar(req, url) { return (req.headers['x-admin-pin'] || url.searchParams.get('pin') || '') === ADMIN_PIN; }
@@ -19,14 +33,16 @@ function daftarLampiran(v) {
   if (!v) return [];
   return (Array.isArray(v) ? v : [v]).map(satuLampiran).filter(Boolean).slice(0, 5);
 }
-function namaLampiran(v) { return daftarLampiran(v).map(function (x) { return x.nama; }).join('; '); } function asalSitus(req) { const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim(); const host = req.headers['x-forwarded-host'] || req.headers.host; return host ? proto + '://' + host : ''; } function linkLampiran(req, x, jenis) { return daftarLampiran(x[jenis]).map(function (lampiran, i) { return asalSitus(req) + '/api/lampiran/' + encodeURIComponent(x.id) + '/' + jenis + '/' + i + '?pin=' + encodeURIComponent(ADMIN_PIN) + '&download=1'; }).join(' | '); }
+function namaLampiran(v) { return daftarLampiran(v).map(function (x) { return x.nama; }).join('; '); }
+function asalSitus(req) { const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim(); const host = req.headers['x-forwarded-host'] || req.headers.host; return host ? proto + '://' + host : ''; }
+function linkLampiran(req, x, jenis) { return daftarLampiran(x[jenis]).map(function (lampiran, i) { return asalSitus(req) + '/api/lampiran/' + encodeURIComponent(x.id) + '/' + jenis + '/' + i + '?pin=' + encodeURIComponent(ADMIN_PIN) + '&download=1'; }).join(' | '); }
 function unikDari(kunci) {
   const hasil = [];
   laporan.forEach(function (x) { const v = bersih(x[kunci], 100); if (v && hasil.indexOf(v) < 0) hasil.push(v); });
   return hasil.sort(function (a, b) { return a.localeCompare(b); });
 }
 function csvSel(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
-const server = http.createServer(function (req, res) {
+const server = http.createServer(async function (req, res) {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     fs.readFile(path.join(__dirname, 'public', 'index.html'), function (err, data) {
@@ -35,14 +51,15 @@ const server = http.createServer(function (req, res) {
     });
     return;
   }
-  if (req.method === 'GET' && url.pathname === '/healthz') return json(res, 200, { ok: true });
+  if (req.method === 'GET' && url.pathname === '/healthz') return json(res, 200, { ok: true, blob: !!blob });
+  await siap;
   if (req.method === 'GET' && url.pathname === '/api/pilihan') {
     return json(res, 200, { nama: unikDari('nama'), plat: unikDari('plat') });
   }
   if (req.method === 'POST' && url.pathname === '/api/laporan') {
     let body = '';
     req.on('data', function (c) { body += c; if (body.length > 30000000) req.destroy(); });
-    req.on('end', function () {
+    req.on('end', async function () {
       let d; try { d = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'Data tidak valid' }); }
       if ((Array.isArray(d.suratJalan) && d.suratJalan.length > 10) || (Array.isArray(d.nota) && d.nota.length > 10)) {
         return json(res, 400, { error: 'Lampiran surat jalan dan nota masing-masing maksimal 10 foto/file' });
@@ -55,7 +72,8 @@ const server = http.createServer(function (req, res) {
         dibuat: new Date().toISOString()
       };
       if (!item.tanggal || !item.nama || !item.plat || !item.shift || !(item.tonase > 0) || !item.tujuan) return json(res, 400, { error: 'Tanggal, nama, plat, shift, tonase, dan tujuan wajib diisi' });
-      laporan.unshift(item); simpan();
+      laporan.unshift(item);
+      try { await simpan(); } catch (e) { return json(res, 500, { error: 'Gagal menyimpan data' }); }
       json(res, 201, { ok: true, id: item.id });
     });
     return;
@@ -88,7 +106,8 @@ const server = http.createServer(function (req, res) {
   }
   if (req.method === 'DELETE' && url.pathname.indexOf('/api/laporan/') === 0) {
     const id = url.pathname.split('/').pop();
-    laporan = laporan.filter(function (x) { return x.id !== id; }); simpan();
+    laporan = laporan.filter(function (x) { return x.id !== id; });
+    try { await simpan(); } catch (e) { return json(res, 500, { error: 'Gagal menyimpan data' }); }
     return json(res, 200, { ok: true });
   }
   json(res, 404, { error: 'Tidak ditemukan' });
