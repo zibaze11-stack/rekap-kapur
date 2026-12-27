@@ -48,6 +48,8 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <h2>Rekap Admin</h2>
 <label>PIN Admin<input id="pin" type="password" placeholder="PIN admin"></label>
 <button id="lihat" class="secondary" type="button">Lihat Rekap</button>
+<p id="adminPesan"><small>Menu admin tersembunyi. Isi PIN lalu klik Lihat Rekap.</small></p>
+<div id="adminMenu" hidden>
 <p id="ringkas"></p>
 <p><a id="xlsx" href="#"><b>Unduh Excel (foto thumbnail di dalam, klik foto = gambar full)</b></a></p><p><a id="csv" href="#">Unduh CSV (tanpa foto, CSV tidak bisa menyimpan gambar)</a></p><p><small>Data tersimpan permanen di server. Tutup lalu buka lagi, rekap admin tetap ada.</small></p>
 <hr><h3>Buat Invoice / Faktur Tagihan (Admin Saja)</h3>
@@ -69,6 +71,7 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <thead><tr><th>Tanggal</th><th>Jam Submit</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
 <tbody id="isi"></tbody>
 </table>
+</div>
 </div>
 </section>
 </main>
@@ -156,14 +159,22 @@ $('form').addEventListener('submit', async function(e){
   }catch(err){ $('pesan').textContent=err.message; }
 });
 function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v]; } function jamSubmit(v){ var d=new Date(v); if(!v||isNaN(d)) return '-'; return d.toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).replace(':','.')+' WIB'; }
+var adminTerverifikasi=false;
 async function muatRekap(){
   var pin = $('pin').value;
+  $('adminPesan').textContent='Memverifikasi PIN...';
+  var res, hasil;
+  try{
+    res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
+    hasil = await res.json();
+  }catch(e){ adminTerverifikasi=false; $('adminMenu').hidden=true; $('adminPesan').textContent='Gagal memverifikasi PIN.'; return; }
+  if(!res.ok){ adminTerverifikasi=false; $('adminMenu').hidden=true; window._rekap=null; $('isi').innerHTML=''; $('adminPesan').textContent=hasil.error||'PIN admin salah'; return; }
+  adminTerverifikasi=true;
+  $('adminMenu').hidden=false;
+  $('adminPesan').textContent='';
   $('csv').href='/api/rekap.csv?pin='+encodeURIComponent(pin);
   $('xlsx').href='/api/rekap.xlsx?pin='+encodeURIComponent(pin);
   try{ localStorage.setItem('rekapKapurPin', pin); }catch(e){}
-  var res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
-  var hasil = await res.json();
-  if(!res.ok){ $('ringkas').textContent=hasil.error||'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
   window._rekap=hasil.data; $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
   $('isi').innerHTML=hasil.data.map(function(x){
     var lamp='';
@@ -174,6 +185,7 @@ async function muatRekap(){
   document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
 $('lihat').addEventListener('click', muatRekap);
+$('pin').addEventListener('input',function(){adminTerverifikasi=false;$('adminMenu').hidden=true;window._rekap=null;});
 
 function terbilang(n){n=Math.floor(Math.abs(n));var a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];function b(x){if(x<12)return a[x];if(x<20)return b(x-10)+' belas';if(x<100)return b(Math.floor(x/10))+' puluh '+b(x%10);if(x<200)return 'seratus '+b(x-100);if(x<1000)return b(Math.floor(x/100))+' ratus '+b(x%100);if(x<2000)return 'seribu '+b(x-1000);if(x<1e6)return b(Math.floor(x/1000))+' ribu '+b(x%1000);if(x<1e9)return b(Math.floor(x/1e6))+' juta '+b(x%1e6);return b(Math.floor(x/1e9))+' miliar '+b(x%1e9);}var t=b(n).replace(/\s+/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)+' rupiah';}
 function fmt(n){return Number(n).toLocaleString('id-ID');}
@@ -181,7 +193,7 @@ function tglIndo(v){if(!v)return'';var d=new Date(v+'T00:00:00');return d.toLoca
 function tglSingkat(v){var p=String(v).split('-');return p.length==3?Number(p[2])+'/'+Number(p[1])+'/'+p[0]:v;}
 $('invTanggal').value=new Date().toISOString().slice(0,10);
 $('buatInvoice').addEventListener('click',async function(){
- if(!window._rekap){await muatRekap();}
+ if(!adminTerverifikasi||!window._rekap){$('invPesan').textContent='Isi PIN lalu klik Lihat Rekap dulu.';return;}
  var dari=$('invDari').value,sampai=$('invSampai').value,tujuan=$('invTujuan').value,harga=Number($('invHarga').value);
  if(!harga){$('invPesan').textContent='Isi harga per KG dulu (admin saja).';return;}
  var rows=(window._rekap||[]).filter(function(x){return(!dari||x.tanggal>=dari)&&(!sampai||x.tanggal<=sampai)&&(!tujuan||x.tujuan===tujuan);}).sort(function(a,b){return a.tanggal<b.tanggal?-1:1;});
@@ -205,7 +217,7 @@ $('buatInvoice').addEventListener('click',async function(){
  $('invPesan').textContent='Invoice '+rows.length+' rit, '+fmt(totalKg)+' Kg, Rp '+fmt(total)+' siap disimpan PDF.';
 });
 
-try{ var pinTersimpan=localStorage.getItem('rekapKapurPin'); if(pinTersimpan){ $('pin').value=pinTersimpan; muatRekap(); } }catch(e){}
+try{ var pinTersimpan=localStorage.getItem('rekapKapurPin'); if(pinTersimpan){ $('pin').value=pinTersimpan; } }catch(e){} // PIN hanya prefill, menu tetap sembunyi sampai Lihat Rekap sukses
 </script>
 </body>
 </html>
