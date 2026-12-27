@@ -103,8 +103,8 @@ exports.handler = async function (event) {
     if (method === 'POST' && pathname === '/api/laporan') {
       const bodyText = event.body ? Buffer.from(event.body, event.isBase64Encoded ? 'base64' : 'utf8').toString('utf8') : '{}';
       const d = JSON.parse(bodyText);
-      if ((Array.isArray(d.suratJalan) && d.suratJalan.length > 5) || (Array.isArray(d.nota) && d.nota.length > 5)) {
-        return json(400, { error: 'Lampiran surat jalan dan nota masing-masing maksimal 5 foto/file' });
+      if ((Array.isArray(d.suratJalan) && d.suratJalan.length > 10) || (Array.isArray(d.nota) && d.nota.length > 10)) {
+        return json(400, { error: 'Lampiran surat jalan dan nota masing-masing maksimal 10 foto/file' });
       }
       const item = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
