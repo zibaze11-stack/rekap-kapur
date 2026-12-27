@@ -37,8 +37,8 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 </div>
 <label>Perbaikan / Keterangan<textarea id="perbaikan" rows="3" placeholder="Tulis perbaikan atau keterangan, bila ada"></textarea></label>
 <div class="grid">
-<label>Lampiran Surat Jalan (bisa 2-5 foto)<input id="suratJalan" type="file" accept="image/*,.pdf" multiple><small id="infoSuratJalan">Pilih sekaligus 2-5 foto (maksimal 5 file).</small></label>
-<label>Lampiran Nota (bisa 2-5 foto)<input id="nota" type="file" accept="image/*,.pdf" multiple><small id="infoNota">Pilih sekaligus 2-5 foto (maksimal 5 file).</small></label>
+<label>Lampiran Surat Jalan (maksimal 10 foto)<input id="suratJalan" type="file" accept="image/*,.pdf" multiple><small id="infoSuratJalan">Pilih sekaligus sampai 10 foto (maksimal 10 file).</small></label>
+<label>Lampiran Nota (maksimal 10 foto)<input id="nota" type="file" accept="image/*,.pdf" multiple><small id="infoNota">Pilih sekaligus sampai 10 foto (maksimal 10 file).</small></label>
 </div>
 <button type="submit">Kirim Laporan</button>
 <p id="pesan"></p>
@@ -98,11 +98,11 @@ function bacaSatuFile(f){
       img.onerror = function(){ resolve({nama:f.name, dataUrl:r.result}); };
       img.onload = function(){
         try{
-          var maks = 1400, skala = Math.min(1, maks/Math.max(img.width,img.height));
+          var maks = 1200, skala = Math.min(1, maks/Math.max(img.width,img.height));
           var canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width*skala); canvas.height = Math.round(img.height*skala);
           canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-          resolve({nama:f.name.replace(/\.[^.]+$/,'')+'.jpg', dataUrl:canvas.toDataURL('image/jpeg',0.78)});
+          resolve({nama:f.name.replace(/\.[^.]+$/,'')+'.jpg', dataUrl:canvas.toDataURL('image/jpeg',0.75)});
         }catch(e){ resolve({nama:f.name, dataUrl:r.result}); }
       };
       img.src = r.result;
@@ -112,7 +112,7 @@ function bacaSatuFile(f){
 }
 async function bacaFiles(input, label){
   var files = Array.prototype.slice.call(input.files||[]);
-  if(files.length>5) throw new Error(label+' maksimal 5 foto/file');
+  if(files.length>10) throw new Error(label+' maksimal 10 foto/file');
   var hasil = [];
   for(var i=0;i<files.length;i++) hasil.push(await bacaSatuFile(files[i]));
   return hasil;
@@ -120,7 +120,7 @@ async function bacaFiles(input, label){
 function pantauFile(inputId, infoId){
   $(inputId).addEventListener('change', function(){
     var n = ($(inputId).files||[]).length;
-    $(infoId).textContent = n ? (n+' file dipilih'+(n>5?' - maksimal 5, kurangi dulu':'')+'.') : 'Pilih sekaligus 2-5 foto (maksimal 5 file).';
+    $(infoId).textContent = n ? (n+' file dipilih'+(n>10?' - maksimal 10, kurangi dulu':'')+'.') : 'Pilih sekaligus sampai 10 foto (maksimal 10 file).';
   });
 }
 pantauFile('suratJalan','infoSuratJalan');
@@ -137,8 +137,8 @@ $('form').addEventListener('submit', async function(e){
     muatPilihan();
     $('pesan').textContent='Laporan berhasil dikirim. Terima kasih.';
     e.target.reset();sesuaikanPilihan(); $('tanggal').value=new Date().toISOString().slice(0,10);
-    $('infoSuratJalan').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
-    $('infoNota').textContent='Pilih sekaligus 2-5 foto (maksimal 5 file).';
+    $('infoSuratJalan').textContent='Pilih sekaligus sampai 10 foto (maksimal 10 file).';
+    $('infoNota').textContent='Pilih sekaligus sampai 10 foto (maksimal 10 file).';
   }catch(err){ $('pesan').textContent=err.message; }
 });
 function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v]; } function jamSubmit(v){ var d=new Date(v); if(!v||isNaN(d)) return '-'; return d.toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).replace(':','.')+' WIB'; }
