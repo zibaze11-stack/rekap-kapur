@@ -44,8 +44,8 @@ const server = http.createServer(function (req, res) {
     req.on('data', function (c) { body += c; if (body.length > 30000000) req.destroy(); });
     req.on('end', function () {
       let d; try { d = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'Data tidak valid' }); }
-      if ((Array.isArray(d.suratJalan) && d.suratJalan.length > 5) || (Array.isArray(d.nota) && d.nota.length > 5)) {
-        return json(res, 400, { error: 'Lampiran surat jalan dan nota masing-masing maksimal 5 foto/file' });
+      if ((Array.isArray(d.suratJalan) && d.suratJalan.length > 10) || (Array.isArray(d.nota) && d.nota.length > 10)) {
+        return json(res, 400, { error: 'Lampiran surat jalan dan nota masing-masing maksimal 10 foto/file' });
       }
       const item = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
