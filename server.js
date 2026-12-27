@@ -88,10 +88,10 @@ const server = http.createServer(async function (req, res) {
     });
     return json(res, 200, { data: data, totalTonase: laporan.reduce(function (s, x) { return s + (Number(x.tonase) || 0); }, 0) });
   }
-  if (req.method === 'GET' && url.pathname === '/api/rekap.csv') {
+  if (req.method === 'GET' && (url.pathname === '/api/rekap.csv' || url.pathname === '/api/rekap.xlsx')) {
     const baris = [['Tanggal', 'Nama Supir', 'Plat', 'Shift', 'Tonase (KG)', 'Tujuan', 'Perbaikan', 'Surat Jalan', 'Link Download Surat Jalan', 'Nota', 'Link Download Nota']];
     laporan.forEach(function (x) { baris.push([x.tanggal, x.nama, x.plat, x.shift, x.tonase, x.tujuan, x.perbaikan, namaLampiran(x.suratJalan), linkLampiran(req, x, 'suratJalan'), namaLampiran(x.nota), linkLampiran(req, x, 'nota')]); });
-    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rekap-kapur.csv"' });
+    if (url.pathname.endsWith('.xlsx')) { const ExcelJS = require('exceljs'); const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Rekap Kapur'); baris.forEach(function (r) { ws.addRow(r); }); ws.getRow(1).font = { bold: true }; ws.columns.forEach(function (c) { c.width = 18; }); const buf = await wb.xlsx.writeBuffer(); res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="rekap-kapur.xlsx"' }); return res.end(Buffer.from(buf)); } res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rekap-kapur.csv"' });
     return res.end(baris.map(function (r) { return r.map(csvSel).join(','); }).join('\n'));
   }
   const cocokLampiran = url.pathname.match(/^\/api\/lampiran\/([^/]+)\/(suratJalan|nota)(?:\/(\d+))?$/);
