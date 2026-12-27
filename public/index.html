@@ -49,7 +49,7 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <label>PIN Admin<input id="pin" type="password" placeholder="PIN admin"></label>
 <button id="lihat" class="secondary" type="button">Lihat Rekap</button>
 <p id="ringkas"></p>
-<p><a id="csv" href="#">Unduh CSV</a></p>
+<p><a id="xlsx" href="#"><b>Unduh Excel (foto thumbnail di dalam, klik foto = gambar full)</b></a></p><p><a id="csv" href="#">Unduh CSV (tanpa foto, CSV tidak bisa menyimpan gambar)</a></p><p><small>Data tersimpan permanen di server. Tutup lalu buka lagi, rekap admin tetap ada.</small></p>
 <div class="table-wrap" style="overflow:auto">
 <table>
 <thead><tr><th>Tanggal</th><th>Jam Submit</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
@@ -145,19 +145,22 @@ function daftarLampiran(v){ if(!v) return []; return Array.isArray(v) ? v : [v];
 async function muatRekap(){
   var pin = $('pin').value;
   $('csv').href='/api/rekap.csv?pin='+encodeURIComponent(pin);
+  $('xlsx').href='/api/rekap.xlsx?pin='+encodeURIComponent(pin);
+  try{ localStorage.setItem('rekapKapurPin', pin); }catch(e){}
   var res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
   var hasil = await res.json();
   if(!res.ok){ $('ringkas').textContent=hasil.error||'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
   $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
   $('isi').innerHTML=hasil.data.map(function(x){
     var lamp='';
-    daftarLampiran(x.suratJalan).forEach(function(l,i){ var u='/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Surat Jalan '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Surat Jalan '+(i+1)+'</span></a><a class="unduh" href="'+u+'&download=1" download>⬇ Download</a></div>'; });
-    daftarLampiran(x.nota).forEach(function(l,i){ var u='/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Nota '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Nota '+(i+1)+'</span></a><a class="unduh" href="'+u+'&download=1" download>⬇ Download</a></div>'; });
+    daftarLampiran(x.suratJalan).forEach(function(l,i){ var u=l.url||('/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Surat Jalan '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Surat Jalan '+(i+1)+'</span></a><a class="unduh" href="'+u+(u.indexOf('?')>=0?'&':'?')+'download=1" download>⬇ Download</a></div>'; });
+    daftarLampiran(x.nota).forEach(function(l,i){ var u=l.url||('/api/lampiran/'+x.id+'/nota/'+i+'?pin='+encodeURIComponent(pin)); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Nota '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Nota '+(i+1)+'</span></a><a class="unduh" href="'+u+(u.indexOf('?')>=0?'&':'?')+'download=1" download>⬇ Download</a></div>'; });
     return '<tr><td data-label="Tanggal">'+esc(x.tanggal)+'</td><td data-label="Jam Submit">'+esc(jamSubmit(x.dibuat))+'</td><td data-label="Supir">'+esc(x.nama)+'</td><td data-label="Plat">'+esc(x.plat)+'</td><td data-label="Shift">'+esc(x.shift)+'</td><td data-label="Tonase (KG)">'+esc(Number(x.tonase).toLocaleString('id-ID'))+'</td><td data-label="Tujuan">'+esc(x.tujuan)+'</td><td data-label="Perbaikan">'+esc(x.perbaikan)+'</td><td data-label="Lampiran"><div class="lamp">'+(lamp||'-')+'</div></td><td data-label="Aksi"><button type="button" class="hapus" data-id="'+x.id+'">Hapus</button></td></tr>';
   }).join('');
   document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
 $('lihat').addEventListener('click', muatRekap);
+try{ var pinTersimpan=localStorage.getItem('rekapKapurPin'); if(pinTersimpan){ $('pin').value=pinTersimpan; muatRekap(); } }catch(e){}
 </script>
 </body>
 </html>
