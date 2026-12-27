@@ -50,6 +50,20 @@ th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;vertical-align
 <button id="lihat" class="secondary" type="button">Lihat Rekap</button>
 <p id="ringkas"></p>
 <p><a id="xlsx" href="#"><b>Unduh Excel (foto thumbnail di dalam, klik foto = gambar full)</b></a></p><p><a id="csv" href="#">Unduh CSV (tanpa foto, CSV tidak bisa menyimpan gambar)</a></p><p><small>Data tersimpan permanen di server. Tutup lalu buka lagi, rekap admin tetap ada.</small></p>
+<hr><h3>Buat Invoice / Faktur Tagihan (Admin Saja)</h3>
+<p><small>Harga hanya di sini, TIDAK tampil di form supir. Pilih periode + tujuan, isi harga/kg, klik Buat Invoice, lalu Simpan/Cetak PDF.</small></p>
+<div class="grid">
+<label>Periode Dari<input id="invDari" type="date"></label>
+<label>Periode Sampai<input id="invSampai" type="date"></label>
+<label>Tujuan<select id="invTujuan"><option>Walbrick</option><option>SCG</option><option>HOKI</option><option value="">Semua Tujuan</option></select></label>
+<label>Harga per KG (Rp)<input id="invHarga" type="number" min="0" step="1" placeholder="Contoh: 820"></label>
+<label>Kepada Yth<input id="invKepada" value="PT. WALBRICK"></label>
+<label>Alamat Penerima<input id="invAlamat" value="Jalan Raya Serang No.KM 34, Jayanti Kab. Tangerang, Banten"></label>
+<label>Tanggal Invoice<input id="invTanggal" type="date"></label>
+<label>Penandatangan<input id="invTtd" value="Feby Helsanti S.AB"></label>
+</div>
+<button id="buatInvoice" type="button">Buat Invoice PDF</button>
+<p id="invPesan"></p>
 <div class="table-wrap" style="overflow:auto">
 <table>
 <thead><tr><th>Tanggal</th><th>Jam Submit</th><th>Supir</th><th>Plat</th><th>Shift</th><th>Tonase (KG)</th><th>Tujuan</th><th>Perbaikan</th><th>Lampiran</th><th>Aksi</th></tr></thead>
@@ -150,7 +164,7 @@ async function muatRekap(){
   var res = await fetch('/api/rekap',{headers:{'x-admin-pin':pin}});
   var hasil = await res.json();
   if(!res.ok){ $('ringkas').textContent=hasil.error||'Gagal memuat rekap'; $('isi').innerHTML=''; return; }
-  $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
+  window._rekap=hasil.data; $('ringkas').textContent=hasil.data.length+' laporan, total '+hasil.totalTonase.toLocaleString('id-ID')+' KG';
   $('isi').innerHTML=hasil.data.map(function(x){
     var lamp='';
     daftarLampiran(x.suratJalan).forEach(function(l,i){ var u=l.url||('/api/lampiran/'+x.id+'/suratJalan/'+i+'?pin='+encodeURIComponent(pin)); lamp += '<div class="lamp-item"><a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="Foto Surat Jalan '+(i+1)+'" loading="lazy" onerror="this.remove()"><span>Surat Jalan '+(i+1)+'</span></a><a class="unduh" href="'+u+(u.indexOf('?')>=0?'&':'?')+'download=1" download>⬇ Download</a></div>'; });
@@ -160,6 +174,37 @@ async function muatRekap(){
   document.querySelectorAll('.hapus').forEach(function(b){ b.onclick=async function(){ if(!confirm('Hapus laporan ini?')) return; await fetch('/api/laporan/'+b.dataset.id,{method:'DELETE',headers:{'x-admin-pin':pin}}); muatRekap(); }; });
 }
 $('lihat').addEventListener('click', muatRekap);
+
+function terbilang(n){n=Math.floor(Math.abs(n));var a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];function b(x){if(x<12)return a[x];if(x<20)return b(x-10)+' belas';if(x<100)return b(Math.floor(x/10))+' puluh '+b(x%10);if(x<200)return 'seratus '+b(x-100);if(x<1000)return b(Math.floor(x/100))+' ratus '+b(x%100);if(x<2000)return 'seribu '+b(x-1000);if(x<1e6)return b(Math.floor(x/1000))+' ribu '+b(x%1000);if(x<1e9)return b(Math.floor(x/1e6))+' juta '+b(x%1e6);return b(Math.floor(x/1e9))+' miliar '+b(x%1e9);}var t=b(n).replace(/\s+/g,' ').trim();return t.charAt(0).toUpperCase()+t.slice(1)+' rupiah';}
+function fmt(n){return Number(n).toLocaleString('id-ID');}
+function tglIndo(v){if(!v)return'';var d=new Date(v+'T00:00:00');return d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});}
+function tglSingkat(v){var p=String(v).split('-');return p.length==3?Number(p[2])+'/'+Number(p[1])+'/'+p[0]:v;}
+$('invTanggal').value=new Date().toISOString().slice(0,10);
+$('buatInvoice').addEventListener('click',async function(){
+ if(!window._rekap){await muatRekap();}
+ var dari=$('invDari').value,sampai=$('invSampai').value,tujuan=$('invTujuan').value,harga=Number($('invHarga').value);
+ if(!harga){$('invPesan').textContent='Isi harga per KG dulu (admin saja).';return;}
+ var rows=(window._rekap||[]).filter(function(x){return(!dari||x.tanggal>=dari)&&(!sampai||x.tanggal<=sampai)&&(!tujuan||x.tujuan===tujuan);}).sort(function(a,b){return a.tanggal<b.tanggal?-1:1;});
+ if(!rows.length){$('invPesan').textContent='Tidak ada data pada periode/tujuan itu. Klik Lihat Rekap dulu.';return;}
+ var totalKg=rows.reduce(function(s,x){return s+Number(x.tonase||0);},0),total=totalKg*harga;
+ var periode=(dari?tglIndo(dari):'')+(sampai?' - '+tglIndo(sampai):'');
+ var tr=rows.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(tglSingkat(x.tanggal))+'</td><td>'+esc(x.plat)+'</td><td>'+fmt(x.tonase)+' Kg</td><td>Rp. '+fmt(harga)+'</td><td>Rp. '+fmt(Number(x.tonase)*harga)+'</td></tr>';}).join('');
+ var html='<!doctype html><html><head><meta charset="utf-8"><title>Invoice Kapur</title><style>body{font-family:Arial,sans-serif;margin:40px;color:#000}h1,h2,h3{text-align:center;margin:2px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #000;padding:7px;text-align:left}.r{text-align:right}.ttd{margin-top:60px;text-align:right}@media print{button{display:none}}</style></head><body>'
+ +'<h1>PERUSAHAAN PERKAPURAN SARI ALAM</h1><h3>Jln. Raya Bojonglopang KM. 33 - Sukabumi</h3><h3>HP. 0813 1055 5775</h3><hr>'
+ +'<p>Kepada Yth,<br><b>'+esc($('invKepada').value)+'</b><br>'+esc($('invAlamat').value)+'</p>'
+ +'<h2>FAKTUR TAGIHAN</h2><p style="text-align:center">Invoice Pengiriman KAPUR SIRIH<br>Periode '+esc(periode)+'</p>'
+ +'<table><thead><tr><th>No</th><th>TANGGAL</th><th>NO POLISI</th><th>NETTO</th><th>HARGA/KG</th><th>TOTAL HARGA</th></tr></thead><tbody>'+tr
+ +'<tr><td colspan="3"><b>JUMLAH KESELURUHAN RITASE</b></td><td colspan="3"><b>'+rows.length+' RIT</b></td></tr>'
+ +'<tr><td colspan="3"><b>JUMLAH TONASE KESELURUHAN</b></td><td colspan="3"><b>'+fmt(totalKg)+' Kg</b></td></tr>'
+ +'<tr><td colspan="3"><b>INVOICE</b></td><td colspan="3"><b>Rp. '+fmt(total)+'</b></td></tr></tbody></table>'
+ +'<p><i><b>Terbilang : '+esc(terbilang(total))+'</b></i></p>'
+ +'<div class="ttd"><p>Sukabumi, '+esc(tglIndo($('invTanggal').value))+'</p><br><br><br><p>( '+esc($('invTtd').value)+' )</p></div>'
+ +'<p>Pembayaran Norek Bank BCA : 0381357871 A/N Henhen Suhendi H.</p>'
+ +'<button onclick="window.print()">Simpan / Cetak PDF</button></body></html>';
+ var w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(function(){w.print();},400);
+ $('invPesan').textContent='Invoice '+rows.length+' rit, '+fmt(totalKg)+' Kg, Rp '+fmt(total)+' siap disimpan PDF.';
+});
+
 try{ var pinTersimpan=localStorage.getItem('rekapKapurPin'); if(pinTersimpan){ $('pin').value=pinTersimpan; muatRekap(); } }catch(e){}
 </script>
 </body>
